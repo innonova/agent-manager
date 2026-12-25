@@ -6,6 +6,12 @@ export interface ManagerConfig {
   host: string;
   port: number;
   daemonUrl: string;
+  /**
+   * The file holding the token the daemon here asks of every connection:
+   * `token` in the daemon's config directory unless said. Where there is
+   * no such file, none is sent (`daemon/daemon-auth.ts`).
+   */
+  daemonTokenFile: string;
   dataDir: string;
   /** Directory with the built UI to serve at `/`; null disables. Defaults to `<install>/ui` next to `dist/`. */
   uiDir: string | null;
@@ -231,6 +237,12 @@ export function loadConfig(
     host: host || '0.0.0.0',
     port,
     daemonUrl: env.AGENT_MANAGER_DAEMON_URL ?? 'ws://127.0.0.1:4267/',
+    daemonTokenFile:
+      env.AGENT_MANAGER_DAEMON_TOKEN_FILE ||
+      path.join(
+        env.AGENT_DAEMON_CONFIG_DIR || path.join(xdgConfig, 'agent-daemon'),
+        'token',
+      ),
     dataDir: env.AGENT_MANAGER_DATA_DIR ?? path.join(xdgState, 'agent-manager'),
     uiNextDir:
       env.AGENT_MANAGER_UI_NEXT_DIR === ''

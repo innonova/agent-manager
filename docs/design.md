@@ -2219,6 +2219,16 @@ for people, not a second store to keep in step.
   its own cursor (from the start after a manager restart) through its own
   adapter. Sessions whose replay failed are retried on the next resync; a
   newer resync supersedes one in progress.
+- Every connection to the daemon here (the manager's own, and each one the
+  tunnel opens for a hub) carries the token in `token` of the daemon's
+  config directory, where that file exists (`daemon/daemon-auth.ts`; read
+  at each connection). A daemon that knows of tokens asks for it from its
+  next start on, once the file is there, and takes no connection without
+  it: on the loopback it is otherwise open to every account on the machine
+  and to a page in a browser there. A daemon from before tokens ignores
+  the header. The file is made by the manager's installers and by nothing
+  else, after the manager that sends it is installed, so a daemon never
+  asks before its manager knows; nothing is restarted for it.
 - A new session is started unattached, recorded, and only then attached
   with replay from the start, so nothing the process said before the
   manager owned it is lost, and an early exit is reconciled from the
@@ -2506,6 +2516,7 @@ swept once a minute.
 | ------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AGENT_MANAGER_LISTEN`                     | `0.0.0.0:4268`                       | bind address; behind haproxy for TLS                                                                                                                                                                                             |
 | `AGENT_MANAGER_DAEMON_URL`                 | `ws://127.0.0.1:4267/`               | the daemon                                                                                                                                                                                                                       |
+| `AGENT_MANAGER_DAEMON_TOKEN_FILE`          | `token` in the daemon's config dir   | the token sent with every connection to the daemon, where the file exists (Daemon integration)                                                                                                                                   |
 | `AGENT_MANAGER_DATA_DIR`                   | `~/.local/state/agent-manager`       | `manager.db` and the `transcripts/` cache                                                                                                                                                                                        |
 | `AGENT_MANAGER_UI_DIR`                     | `<install>/ui` (next to `dist/`)     | built UI to serve at `/`; empty string disables                                                                                                                                                                                  |
 | `AGENT_MANAGER_PUBLIC_ORIGIN`              | unset                                | e.g. `https://agents.example`; accepted by the origin check and, when https, turns on Secure cookies                                                                                                                             |

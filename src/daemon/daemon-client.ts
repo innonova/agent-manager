@@ -80,7 +80,9 @@ export class DaemonClient extends EventEmitter<DaemonEvents> {
     /** The host it belongs to, for the log and for the agents service. */
     readonly host: string,
     private readonly url: string,
-    private readonly headers: Record<string, string> = {},
+    /** Sent with each connection; a function is asked anew at each. */
+    private readonly headers:
+      Record<string, string> | (() => Record<string, string>) = {},
   ) {
     super();
     this.logger = new Logger(`${DaemonClient.name}:${host}`);
@@ -101,7 +103,10 @@ export class DaemonClient extends EventEmitter<DaemonEvents> {
 
   private connect(): void {
     if (this.closing) return;
-    const ws = new WebSocket(this.url, { headers: this.headers });
+    const ws = new WebSocket(this.url, {
+      headers:
+        typeof this.headers === 'function' ? this.headers() : this.headers,
+    });
     this.ws = ws;
     ws.on('open', () => {
       this.logger.log(`connected to daemon at ${this.url}`);

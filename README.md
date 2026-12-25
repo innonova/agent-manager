@@ -40,7 +40,11 @@ changes alike:
    it exists (build the UI first, or a stale UI ships silently; without a
    build the manager runs API-only);
 4. writes the daemon's `fake` profile and reloads the daemon's profiles
-   (a reload, not a restart: running sessions are untouched);
+   (a reload, not a restart: running sessions are untouched), and makes
+   the daemon's token (`token` in its config directory) if there is none:
+   the manager sends it with every connection, and a daemon that knows of
+   tokens asks for it from its next start on (`docs/design.md`, Daemon
+   integration). Nothing is restarted for it;
 5. rewrites the unit file and restarts the manager service.
 
 For a change to the UI only, skip all that: `npm run build` in

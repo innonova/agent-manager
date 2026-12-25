@@ -114,6 +114,7 @@ export async function startManager(
       methodFile: path.join(dataDir, 'method.md'), // nor their method
       framingFile: path.join(dataDir, 'framing.md'), // nor their framing
       spokesFile: path.join(dataDir, 'spokes.json'), // nor their spokes: a test manager must not front for a real machine
+      daemonTokenFile: path.join(dataDir, 'daemon-token'), // nor their daemon's token: a test daemon is never told it
       workspacesDir: path.join(dataDir, 'workspaces'), // nor a workspace file beside a real repository
       streamsDir: path.join(dataDir, 'streams'), // nor a stream's home or the store in the developer's ~/streams
       storeDir: path.join(dataDir, 'streams', '.store'),

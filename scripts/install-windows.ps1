@@ -61,6 +61,20 @@ try {
 if (Test-Path $UiDist) { Copy-Item -Recurse $UiDist (Join-Path $Lib 'ui'); Write-Host "UI from $UiDist" }
 else { Write-Warning "no UI build at $UiDist; API only (build agent-manager-ui and re-run)" }
 
+# The daemon's token: a file in the daemon's config directory, made once. The manager installed
+# here sends it with every connection to the daemon, and a daemon that knows of tokens asks for
+# it from its next start on (agent-daemon/docs/design.md, Configuration): on the loopback it is
+# otherwise open to every account here and to a page in a browser. Made by this installer and by
+# nothing else, so a daemon never asks before its manager knows. A daemon from before tokens
+# ignores it.
+$DaemonToken = Join-Path $DaemonConfig 'token'
+if (-not (Test-Path $DaemonToken) -or (Get-Item $DaemonToken).Length -eq 0) {
+  $bytes = New-Object byte[] 32
+  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  [IO.File]::WriteAllText($DaemonToken, ([Convert]::ToBase64String($bytes) -replace '[/+=]', ''), (New-Object Text.UTF8Encoding $false))
+  Write-Host "made the daemon's token at $DaemonToken"
+}
+
 # the fake profile lets the UI be used without spending tokens
 $fake = @{ description = 'fake agent for development and tests (agent-manager)'; command = $Node; args = @("$Lib\fixtures\fake-agent.mjs") }
 [IO.File]::WriteAllText((Join-Path $DaemonConfig 'profiles\fake.json'), ($fake | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) # no byte-order mark

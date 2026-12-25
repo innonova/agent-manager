@@ -4,6 +4,7 @@ import type { IncomingMessage } from 'node:http';
 import WebSocket from 'ws';
 import { AuthService } from '../auth/auth.service.js';
 import { MANAGER_CONFIG } from '../config/config.js';
+import { daemonAuth } from './daemon-auth.js';
 import type { ManagerConfig } from '../config/config.js';
 
 /**
@@ -36,7 +37,9 @@ export class DaemonTunnelGateway {
       client.close(4401, 'unauthorized');
       return;
     }
-    const daemon = new WebSocket(this.config.daemonUrl);
+    const daemon = new WebSocket(this.config.daemonUrl, {
+      headers: daemonAuth(this.config.daemonTokenFile),
+    });
     const queued: string[] = [];
     client.on('message', (data) => {
       const text = String(data);

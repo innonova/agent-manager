@@ -95,6 +95,8 @@ const manager = spawn(process.execPath, [MANAGER_MAIN], {
     AGENT_MANAGER_LISTEN: '127.0.0.1:0',
     AGENT_MANAGER_DAEMON_URL: `ws://127.0.0.1:${daemonPort}/`,
     AGENT_MANAGER_DATA_DIR: path.join(tmp, 'manager-data'),
+    // not this machine's own daemon's token: the daemon started above asks for none
+    AGENT_MANAGER_DAEMON_TOKEN_FILE: path.join(tmp, 'daemon-token'),
     AGENT_MANAGER_ADMIN_PASSWORD: 'smoke',
     AGENT_MANAGER_UI_DIR: '',
   },

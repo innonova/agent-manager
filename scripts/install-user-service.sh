@@ -49,6 +49,18 @@ else
   echo "no UI build at $UI_DIST; API only (build agent-manager-ui and re-run)"
 fi
 
+# The daemon's token: a file in the daemon's config directory, made once. The manager
+# installed here sends it with every connection to the daemon, and a daemon that knows of
+# tokens asks for it from its next start on (agent-daemon/docs/design.md, Configuration):
+# on the loopback it is otherwise open to every account here and to a page in a browser.
+# Made by this installer and by nothing else, so a daemon never asks before its manager
+# knows. A daemon from before tokens ignores it. Nothing is restarted for it.
+mkdir -p "$DAEMON_CONFIG_DIR"
+if [ ! -s "$DAEMON_CONFIG_DIR/token" ]; then
+  (umask 077; head -c 32 /dev/urandom | base64 | tr -d '/+=\n' > "$DAEMON_CONFIG_DIR/token")
+  echo "made the daemon's token at $DAEMON_CONFIG_DIR/token (asked for by the daemon from its next start, where it knows of tokens)"
+fi
+
 # The fake profile lets the UI be used without spending tokens.
 mkdir -p "$DAEMON_CONFIG_DIR/profiles"
 FAKE="$DAEMON_CONFIG_DIR/profiles/fake.json"

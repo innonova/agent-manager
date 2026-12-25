@@ -9,6 +9,7 @@ import { EventEmitter } from 'node:events';
 import { MANAGER_CONFIG } from '../config/config.js';
 import type { ManagerConfig } from '../config/config.js';
 import { loadSpokes } from '../hub/spokes.js';
+import { daemonAuth } from './daemon-auth.js';
 import { DaemonClient } from './daemon-client.js';
 import type { DaemonSession, LogRecord } from './daemon-client.js';
 
@@ -39,7 +40,9 @@ export class DaemonClients
 
   constructor(@Inject(MANAGER_CONFIG) private readonly config: ManagerConfig) {
     super();
-    this.local = new DaemonClient(config.hostName, config.daemonUrl);
+    this.local = new DaemonClient(config.hostName, config.daemonUrl, () =>
+      daemonAuth(config.daemonTokenFile),
+    );
     for (const s of loadSpokes(
       config.spokesFile,
       config.hostName,
