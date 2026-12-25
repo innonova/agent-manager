@@ -74,9 +74,12 @@ if (-not (Test-Path "\$env:USERPROFILE\\.local\\bin\\claude.exe")) {
   Write-Host '== installing Claude Code (native)'
   irm https://claude.ai/install.ps1 | iex | Out-Null
 }
-Push-Location (Join-Path \$base 'agent-daemon');     powershell -ExecutionPolicy Bypass -File scripts\\install-windows.ps1 | Out-String | Write-Host; Pop-Location
+# The manager before the daemon: the manager's installer makes the daemon's token and installs the
+# manager that sends it, so the daemon installed after it asks for the token from its first start,
+# and is never one that asks before its manager knows.
 Push-Location (Join-Path \$base 'agent-manager-ui'); cmd /c "npm run build 2>&1" | Select-Object -Last 1 | Out-String | Write-Host; if (\$LASTEXITCODE) { throw 'UI build failed' }; Pop-Location
 Push-Location (Join-Path \$base 'agent-manager');    powershell -ExecutionPolicy Bypass -File scripts\\install-windows.ps1 -AdminPassword '$ADMIN' -HubToken '$TOKEN' -HostName '$NAME' | Out-String | Write-Host; Pop-Location
+Push-Location (Join-Path \$base 'agent-daemon');     powershell -ExecutionPolicy Bypass -File scripts\\install-windows.ps1 | Out-String | Write-Host; Pop-Location
 Push-Location (Join-Path \$base 'agent-manager-cli'); powershell -ExecutionPolicy Bypass -File scripts\\install-windows.ps1 | Out-String | Write-Host; Pop-Location
 Get-ScheduledTask agent-daemon, agent-manager | Select-Object TaskName, State | Format-Table -HideTableHeaders | Out-String | Write-Host
 cmd /c "query user 2>nul" | Out-String | Write-Host

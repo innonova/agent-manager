@@ -77,15 +77,29 @@ if (-not (Test-Path $DaemonToken) -or (Get-Item $DaemonToken).Length -eq 0) {
 
 # the fake profile lets the UI be used without spending tokens
 $fake = @{ description = 'fake agent for development and tests (agent-manager)'; command = $Node; args = @("$Lib\fixtures\fake-agent.mjs") }
-[IO.File]::WriteAllText((Join-Path $DaemonConfig 'profiles\fake.json'), ($fake | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) # no byte-order mark
-# The daemon reads its profiles at start; on Linux the installer reloads it with a
-# signal, here the task is restarted so the fake profile is there at once.
-if (Get-ScheduledTask -TaskName 'agent-daemon' -ErrorAction SilentlyContinue) {
-  Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like "*agent-daemon\lib\dist\main.js*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  Start-Sleep -Seconds 1
-  Start-ScheduledTask -TaskName 'agent-daemon'
-  Write-Host 'daemon task restarted (profiles reloaded)'
+$FakeFile = Join-Path $DaemonConfig 'profiles\fake.json'
+# Is the profile there already what it is to be? Compared by what it says, not as text: the
+# order of a hashtable's keys is not the same in every PowerShell.
+$fakeThere = $false
+if (Test-Path $FakeFile) {
+  try {
+    $old = Get-Content $FakeFile -Raw | ConvertFrom-Json
+    $fakeThere = ($old.command -eq $fake.command) -and ($old.description -eq $fake.description) -and (@($old.args).Count -eq 1) -and (@($old.args)[0] -eq $fake.args[0])
+  } catch { $fakeThere = $false }
 }
+# The daemon reads its profiles at start; on Linux the installer reloads it with a signal,
+# here its task is restarted so the fake profile is there at once. That ends every session
+# on this machine, so it is done only where the profile is new or changed: an update of the
+# manager alone leaves the daemon, and the agents in it, as they are.
+if (-not $fakeThere) {
+  [IO.File]::WriteAllText($FakeFile, ($fake | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) # no byte-order mark
+  if (Get-ScheduledTask -TaskName 'agent-daemon' -ErrorAction SilentlyContinue) {
+    Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like "*agent-daemon\lib\dist\main.js*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 1
+    Start-ScheduledTask -TaskName 'agent-daemon'
+    Write-Host 'daemon task restarted (the fake profile is new or changed)'
+  }
+} else { Write-Host 'the fake profile is as it was: the daemon is left running' }
 
 $Log = Join-Path $State 'manager.log'
 $Env = Join-Path $Lib 'env.cmd'
